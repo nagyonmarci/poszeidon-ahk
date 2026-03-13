@@ -14,5 +14,10 @@ logs/
 Thumbs.db
 desktop.ini
 
+# Nagy JSON fájlok
+tools/ablak_struktura.json
+tools/ablak_struktura_compact.json
+tools/ablak_struktura_compact.json.gz
+
 # Claude konfigurációs fájlok
 .claude/
