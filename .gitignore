@@ -1,0 +1,18 @@
+# Excel adatfájlok (személyes adatokat tartalmazhatnak)
+data/*.xlsx
+data/*.xls
+data/*.csv
+
+# Naplófájlok
+logs/
+
+# AHK temporális fájlok
+*.exe
+
+# OS fájlok
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Claude konfigurációs fájlok
+.claude/
