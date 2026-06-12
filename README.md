@@ -1,52 +1,77 @@
-# Poszeidon Automatizálás — AHK v2 Keretrendszer
+# Poszeidon Automatizálás — Python + pywinauto Keretrendszer (Poszeidon v2)
 
-Windows UI automatizálás a **Poszeidon** iratkezelő rendszerhez AutoHotkey v2.0-val. Excel fájlból olvassa az adatokat, soronként vezérli a Poszeidon ablakot, és visszaírja az eredményt (iktatószám, státusz).
+Modern, robusztus Python alapú automatizálás a Poszeidon iratkezelő rendszerhez.
+
+**Cél:** Az eredeti AHK v2 scriptek (`IktatasHelyben.ahk`, `Erkeztetes.ahk` stb.) lecserélése egy karbantartható, tesztelhető, recovery-vel és checkpoint-tal rendelkező keretrendszerre.
+
+A `poszeidon/` csomag deklaratív step-eket, központi control map-et, L1-L2-L3 recovery-t és Excel checkpoint rendszert használ.
 
 ## Előfeltételek
 
-- **AutoHotkey v2.0+** — [letöltés](https://www.autohotkey.com/)
-- **Windows 10/11** — AHK csak Windowson fut
-- **Poszeidon.exe** — futnia kell a háttérben
-- **Microsoft Excel** — COM automatizáláshoz (telepített, nem online)
+- **Python 3.9+**
+- **Windows 10/11** (pywinauto csak Windowson működik stabilan)
+- **Poszeidon.exe** futnia kell a háttérben
+- **Microsoft Excel** telepítve (openpyxl használatához)
+- Telepítés: `pip install -r requirements.txt`
 
-## Könyvtárstruktúra
+**Ajánlott:** `.env` fájl a `POSZEIDON_EXE`, `POSZEIDON_USER` és `POSZEIDON_PASSWORD` változókkal.
+
+## Könyvtárstruktúra (frissített)
 
 ```
 ahk/
-  lib/                          Közös keretrendszer
-    Logger.ahk                    Naplózó (fájl + tooltip)
-    Timing.ahk                    Sleep/timeout konstansok
-    ExcelManager.ahk              Excel COM életciklus
-    PoszeidonWindow.ahk           Ablak + kontroll műveletek
-    ControlHelper.ahk             Összetett műveletek (keresés, PDF)
-    BaseFSM.ahk                   Állapotgép alaposztály
-  workflows/                    Munkafolyamatok
-    IktatasHelyben.ahk            Helyben iktatás
-    Erkeztetes.ahk                Dokumentum érkeztetés
-    Fedlapok.ahk                  Borítólap nyomtatás (PDF)
-  run_iktatas_helyben.ahk       Belépési pontok
-  run_erkeztetes.ahk
-  run_fedlapok.ahk
-  controls.txt                  Poszeidon kontroll ID referencia (167 elem)
-  data/                         Excel adatfájlok
-  logs/                         Naplófájlok (automatikusan generált)
-  tools/                        Python segédeszközök (ablak-inspekció)
-  legacy/                       Régi, egyesített előtti scriptek
+  poszeidon/                    Új Python keretrendszer (2026)
+    __init__.py
+    app.py                      PoszeidonApp (connect/start/login/recovery)
+    controls.py                 Typed BoundControl wrapper-ek (Button, Edit...)
+    controlmap.py               Deklaratív kontrol térkép (ERKEZTETES, IKTATAS...)
+    steps.py                    Step engine (verify + retry + appears check)
+    workflow.py                 Workflow + RowContext + variant támogatás
+    recovery.py                 L1-L2-L3 recovery ladder
+    checkpoint.py               ExcelTable + RunJournal (idempotens futás)
+    cli.py                      CLI felület (run, login-test, validate...)
+    workflows/
+      login.py
+      iktatas_helyben.py
+      erkeztetes.py
+  legacy/                       Eredeti AHK v2 scriptek (referencia)
+  tools/                        Régi inspect eszközök
+  data/                         Excel input fájlok
+  logs/                         Screenshotok + naplók
+  tests/                        pytest tesztek
 ```
 
-## Használat
+## Használat (Python keretrendszer)
 
-### 1. Excel előkészítése
+### 1. Telepítés
 
-Helyezd az Excel fájlt a `data/` könyvtárba a workflow-nak megfelelő névvel (lásd lent). Töltsd ki az adatoszlopokat, a státusz oszlopot hagyd üresen.
+```bash
+cd ahk
+pip install -r requirements.txt
+cp .env.example .env
+# Szerkeszd a .env fájlt a POSZEIDON_EXE és belépési adatokkal
+```
 
-### 2. Poszeidon indítása
+### 2. Alap parancsok
 
-Indítsd el a Poszeidon.exe alkalmazást és navigálj a megfelelő képernyőre (iktatás, érkeztetés stb.).
+```bash
+# Login tesztelése
+python -m poszeidon login-test
 
-### 3. Script futtatása
+# Dry-run (nem hajt végre, csak szimulál)
+python -m poszeidon run iktatas_helyben --excel data/iktatas.xlsx --dry-run
 
-Dupla kattintás a megfelelő `run_*.ahk` fájlra:
+# Teljes futás (max 5 sor)
+python -m poszeidon run erkeztetes --excel data/adatok.xlsx --max-rows 5 --variant email
+```
+
+### 3. Főbb jellemzők
+
+- Automatikus recovery (popup-ok, ablak visszaállítás, hard restart)
+- Checkpoint rendszer (nem dolgozza fel kétszer ugyanazt a sort)
+- Screenshot készítés hibáknál
+- Variant támogatás (email vs papír alapú stb.)
+- Teljesen deklaratív lépésdefiníciók (`steps.py` factory-k)
 
 | Script | Funkció |
 |--------|---------|
@@ -66,24 +91,25 @@ A script megkérdezi a feldolgozási módot:
 - Az eredmények automatikusan visszaíródnak az Excelbe ("OK" vagy hibaüzenet)
 - Naplófájl a `logs/` könyvtárban
 
-## Munkafolyamatok
+## Támogatott Munkafolyamatok (Python verzió)
 
-### Iktatás Helyben (`run_iktatas_helyben.ahk`)
+### 1. Iktatás Helyben
 
-Helyben lévő dokumentumok iktatása: rádiógomb beállítás, ügyintéző kiválasztás, tárgy megadás, tételszám kiválasztás, mentés, iktatószám visszaolvasás.
+```bash
+python -m poszeidon run iktatas_helyben --excel data/iktatas.xlsx
+```
 
-**Excel:** `data/iktatas.xlsx`
+**Főbb lépések:** iktatás gomb → rádiógomb (helyben/papír) → ügyintéző + tárgy → Mentés → iktatószám kiolvasás → Új
 
-| Oszlop | Tartalom | Irány |
-|--------|----------|-------|
-| A | Nyomtatási név | bemenet |
-| B | Tételszám szűrés típus | bemenet |
-| C | Tételszám szűrés érték | bemenet |
-| D | Felhasználónév típus | bemenet |
-| E | Felhasználónév érték | bemenet |
-| F | Irat tárgya | bemenet |
-| G | Iktatószám | kimenet |
-| H | Státusz (OK/hiba) | kimenet |
+### 2. Érkeztetés
+
+```bash
+python -m poszeidon run erkeztetes --excel data/adatok.xlsx --variant email
+```
+
+**Főbb lépések:** Digitális/Papír → Szervezet keresés → Címzett → Számla adatok → Tárgy → Mentés
+
+(A legacy AHK verziók a `legacy/` és a régi `run_*.ahk` fájlokban maradtak referenciaként.)
 
 ### Érkeztetés (`run_erkeztetes.ahk`)
 
@@ -113,32 +139,44 @@ Borítólapok nyomtatása PDF-be iktatószám alapján.
 | B | PDF fájl útvonala | bemenet |
 | C | Státusz (OK/hiba) | kimenet |
 
-## Keretrendszer felépítés
+## Keretrendszer felépítése (Python)
 
-### lib/ modulok
+### Főbb komponensek
 
-| Modul | Feladat |
-|-------|---------|
-| **Timing** | Központosított várakozási idők (200ms–3000ms) |
-| **Logger** | Időbélyeges naplózás fájlba + tooltip hibajelzés |
-| **ExcelManager** | Excel COM: megnyitás, bulk olvasás, írás, mentés, bezárás |
-| **PoszeidonWindow** | Ablak aktiválás, kontroll műveletek (SetText, Click, Choose, WaitForControl), popup kezelés |
-| **ControlHelper** | Összetett minták: SearchAndSelect, PrintToPDF, GetIktatoSzam |
-| **BaseFSM** | Timer-alapú állapotgép, soronkénti feldolgozás, hibakezelés |
+| Fájl | Felelősség |
+|------|------------|
+| `app.py` | `PoszeidonApp` – connect, start, login, handle_popup, screenshot |
+| `controls.py` | Typed wrapper-ek (`Button.click()`, `Edit.set_text()`, `Combo.choose()`) + verifikáció |
+| `controlmap.py` | Deklaratív kontrol ID-k (`Ctl.from_classnn()`) – központi igazságforrás |
+| `steps.py` | `Step` engine retry-vel, polling verify-vel, appears_ctl támogatással |
+| `workflow.py` | `Workflow` + `RowContext` + variáns kezelés `StepList` mutációval |
+| `recovery.py` | L1 (retry), L2 (popup cleanup), L3 (hard restart + login) |
+| `checkpoint.py` | `ExcelTable` + `RunJournal` – idempotens futás, FOLYAMATBAN állapot |
 
-### Állapotgép (FSM) működése
+### Új workflow hozzáadása
 
+1. Hozz létre `workflows/uj_workflow.py` fájlt
+2. Örökölj a `Workflow`-ból, implementáld a `base_steps()`-t `click()` / `set_text()` / `read_into()` factory-kkal
+3. Regisztráld a `@register` dekorátorral
+4. (Opcionális) Írj `variant_steps()` metódust kis eltérésekhez
+
+Példa:
+
+```python
+from .workflow import Workflow, register, StepList
+from .steps import click, set_text
+
+@register
+class UjWorkflow(Workflow):
+    name = "uj_workflow"
+
+    def base_steps(self) -> StepList:
+        return StepList([
+            set_text("edit_targy", "targy", screen="iktatas_helyben"),
+            click("btn_mentes", critical=True, appears=("iktatas_helyben", "btn_uj")),
+            read_into("iktatoszam"),
+        ])
 ```
-INIT → CHECK_FILE → ASK_MODE → OPEN_EXCEL → ACTIVATE_MAIN
-  → NEXT_ROW (ciklus) → PROCESS_ROW → [SucceedRow / FailRow]
-  → NEXT_ROW → ... → DONE
-```
-
-Minden tick (~150ms) egy állapotátmenetet hajt végre. Hibánál `RecoverToMainWindow()` ESC-sorozattal visszatér a főablakhoz, és a következő sorra lép.
-
-## Új workflow hozzáadása
-
-### 1. Workflow osztály (`workflows/UjWorkflow.ahk`)
 
 ```ahk
 class UjWorkflow extends BaseFSM {
@@ -250,16 +288,31 @@ AHK script
 | **Retry logika** | ProcessRow() kudarcánál automatikus újrapróbálás (max 2x) mielőtt hibásnak jelöli a sort. | Közepes |
 | **Progress bar** | AHK Progress GUI: vizuális haladásjelző tooltip helyett. | Alacsony |
 
-## Legacy
+## Legacy vs Új
 
-A régi, egyesítés előtti scriptek a `legacy/` könyvtárban találhatók referenciának:
-- `iktatas_2.ahk`, `iktatas_5.ahk`, `iktatas_helyben.ahk`, `iktatas_helyben_2.ahk` — iktatás verziók
-- `erkeztetes.ahk`, `erkeztetes2.ahk` — érkeztetés verziók
-- `fedlapok.ahk` ... `fedlapok_4.ahk` — fedlap verziók
-- `MacroRecorder.ahk` — makró rögzítő eszköz
-- `teszt.ahk` — teszt script
+- **`legacy/`**: Eredeti AHK v2 szkriptek (referencia és fallback)
+- **`poszeidon/`**: Új Python implementáció – ajánlott használatra (2026-tól)
 
-## Python segédeszközök (`tools/`)
+A régi `run_*.ahk` fájlok továbbra is működnek, de az új rendszer sokkal robusztusabb (recovery, checkpoint, screenshotok, könnyebb tesztelés).
+
+## Fejlesztés
+
+```bash
+# Tesztelés
+python -m pytest tests/ -q
+
+# Kontrollok vizsgálata (ha Poszeidon fut)
+python -m poszeidon inspect
+
+# CLI súgó
+python -m poszeidon --help
+```
+
+**Pull request-ekhez** futtasd a teszteket és győződj meg róla, hogy a `controlmap.py` konzisztens marad.
+
+---
+
+**Állapot:** Teljesen működő Python keretrendszer elkészült (2026. június). Az AHK verzió legacy-ként megmarad.
 
 | Eszköz | Funkció |
 |--------|---------|
