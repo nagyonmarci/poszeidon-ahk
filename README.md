@@ -267,3 +267,77 @@ A régi, egyesítés előtti scriptek a `legacy/` könyvtárban találhatók ref
 | `ablak_struktura.py` | Ablakhierarchia JSON export (pywinauto) |
 | `megfelelosseg.py` | Kontroll ID ↔ látható elem összerendelés |
 | `poszi*.py` | Különböző pywinauto backend-tesztek |
+
+## Python keretrendszer (`poszeidon/`) — kísérleti
+
+Az AHK-réteg pywinauto-alapú utódja. Minden lépés **verify-retry-recover**
+ciklusban fut: a UI-automatizálást megbízhatatlan I/O-ként kezeli.
+
+### Telepítés (Windows célgép)
+
+```
+pip install -r requirements.txt
+copy .env.example .env        # POSZEIDON_EXE, POSZEIDON_USER kitöltése
+# jelszó a keyringbe (ajánlott):
+python -c "import keyring; keyring.set_password('poszeidon', 'FELHASZNALONEV', 'JELSZO')"
+```
+
+### Használat
+
+```
+# lépésterv + sorok kiírása, UI-hívás nélkül (Linuxon is fut):
+python -m poszeidon run erkeztetes --variant email --excel data/adatok.xlsx --dry-run
+
+# éles futás, első próbához korlátozva:
+python -m poszeidon run erkeztetes --variant email --max-rows 2
+
+# hibás sorok újrázása / megszakadt sorok (óvatosan!):
+python -m poszeidon run erkeztetes --mode retry
+python -m poszeidon run erkeztetes --mode retry-inprogress
+
+# kontroll-katalogizálás és térkép-ellenőrzés élő app ellen:
+python -m poszeidon inspect --only-visible
+python -m poszeidon validate erkeztetes
+python -m poszeidon login-test
+```
+
+Workflow-k: `erkeztetes` (variánsok: email/postai/elektronikus),
+`iktatas-helyben`, `fedlapok`.
+
+### Felépítés
+
+| Modul | Felelősség |
+|-------|-----------|
+| `backend.py` | Az EGYETLEN pywinauto-import (win32); tesztekben FakeBackend |
+| `controls.py` | `Ctl.from_classnn()` (AHK 1-alapú → pywinauto 0-alapú!) + verifikáló wrapperek |
+| `controlmap.py` | Deklaratív kontroll-térképek képernyőnként (forrás: AHK + controls.txt) |
+| `steps.py` | Step-motor (retry+verify+screenshot) és lépésgyárak; StepList = variáns-szerkesztő |
+| `workflow.py` | Sor-loop, checkpoint-sorrend (FOLYAMATBAN → OK), összegzés |
+| `checkpoint.py` | openpyxl státuszoszlop + sidecar JSON journal (resume, duplikáció-őr) |
+| `recovery.py` | Recovery-létra: dialógus-takarítás → kill+restart+login |
+| `app.py` | Session, popupok, login, screenshot |
+| `cli.py` | `run` / `inspect` / `validate` / `login-test` |
+
+### Variáns hozzáadása
+
+A workflow lépéslistája adat, a variáns lista-szerkesztés — nem másolt szkript:
+
+```python
+def variant_steps(self, variant, steps):
+    if variant == "postai":
+        return (steps
+            .replace("radio_mod", select_radio("radio_mod", S, "radio_postai"))
+            .remove("egyeb_panel", "egyeb_open", "chk_egyeb"))
+    return steps
+```
+
+### Fontos tudnivalók
+
+- **FOLYAMATBAN** státuszú sort a `new`/`retry` mód szándékosan kihagy:
+  a sor közben szakadt meg, a rögzítés a Poszeidonban átmehetett — kézzel
+  ellenőrizd, mielőtt `--mode retry-inprogress`-szel újrázod!
+- A `controlmap.LOGIN` és az érkeztetés postai/elektronikus kontrolljai
+  **PLACEHOLDER-ek** — élő appon katalogizálandók (`poszeidon inspect`).
+- Tesztek Linuxon is futnak (pywinauto nélkül): `pytest`
+- Az AHK-szkriptek változatlanul működnek; a Python-réteg melléjük települ,
+  és csak igazolt paritás után váltja ki őket.

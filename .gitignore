@@ -21,3 +21,14 @@ tools/ablak_struktura_compact.json.gz
 
 # Claude konfigurációs fájlok
 .claude/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+.venv/
+
+# Python keretrendszer futási állapota
+runs/
+.env
