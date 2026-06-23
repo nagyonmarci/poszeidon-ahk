@@ -1,0 +1,53 @@
+[
+  {
+    "key": "iktatas_helyben",
+    "ahk_entry": "run_iktatas_helyben.ahk",
+    "status_col": "H",
+    "input_schema": {
+      "A": "NyomtatasiNev",
+      "B": "SzuresTetelszamNev",
+      "C": "SzuresTetelszamErtek",
+      "D": "FelhasznalonevTipus",
+      "E": "FelhasznalonevErtek",
+      "F": "IratTargya"
+    },
+    "output_schema": {
+      "G": "iktatoszam"
+    },
+    "default_timeout_sec": 120,
+    "max_retries": 2,
+    "excel_filename": "data/iktatas.xlsx"
+  },
+  {
+    "key": "erkeztetes",
+    "ahk_entry": "run_erkeztetes.ahk",
+    "status_col": "F",
+    "input_schema": {
+      "A": "BeerkezesMod",
+      "B": "SzervezetNev",
+      "C": "CimzettNev",
+      "D": "Szamla",
+      "E": "SzamlaSorszama",
+      "G": "Felhasznalonev"
+    },
+    "output_schema": {
+      "F": "azonosito"
+    },
+    "default_timeout_sec": 150,
+    "max_retries": 2,
+    "excel_filename": "data/adatok.xlsx"
+  },
+  {
+    "key": "fedlapok",
+    "ahk_entry": "run_fedlapok.ahk",
+    "status_col": "C",
+    "input_schema": {
+      "A": "Iktatoszam",
+      "B": "FajlUtvonal"
+    },
+    "output_schema": {},
+    "default_timeout_sec": 90,
+    "max_retries": 3,
+    "excel_filename": "data/m30_iktatoszamok.xlsx"
+  }
+]

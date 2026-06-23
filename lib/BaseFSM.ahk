@@ -7,7 +7,8 @@ class BaseFSM {
     CurrentRow := 0
     SuccessCount := 0
     ErrorCount := 0
-    Mode := ""        ; "new" vagy "retry"
+    Mode := ""             ; "new" vagy "retry"
+    Unattended := false    ; felügyelet nélküli mód (MsgBox-ok kihagyása, ExitApp kilépési kóddal)
     Row := Map()
     Logger := ""
     Excel := ""
@@ -77,6 +78,9 @@ class BaseFSM {
             }
         } catch Error as err {
             this.Logger.Error("SOR " . this.CurrentRow . " HIBA (" . this.State . "): " . err.Message)
+            ; Felügyelet nélküli módban a setup fázis (még nincs sorfeldolgozás) hibája végzetes.
+            if (this.Unattended && this.CurrentRow = 0)
+                ExitApp 3   ; setup hiba: pl. Poszeidon ablak nem aktiválható
             this.FailRow("Hiba: " . err.Message)
             PoszeidonWindow.RecoverToMainWindow()
             this.State := "NEXT_ROW"
@@ -95,6 +99,8 @@ class BaseFSM {
         cfg := this.GetConfig()
         if !FileExist(cfg.ExcelFile) {
             this.Logger.Error("Fájl nem található: " . cfg.ExcelFile)
+            if (this.Unattended)
+                ExitApp 3   ; setup hiba: nincs input fájl
             MsgBox "Az Excel fájl nem található!", "Hiba", 16
             ExitApp
         }
@@ -104,6 +110,14 @@ class BaseFSM {
 
     DoAskMode() {
         this.Logger.Step(3, "Feldolgozási mód kiválasztása")
+        if (this.Unattended) {
+            ; Felügyelet nélküli módban a Mode-ot a hívó (run_*.ahk) állítja be.
+            if (this.Mode = "")
+                this.Mode := "new"
+            this.Logger.Info("Felügyelet nélküli mód: " . this.Mode)
+            this.State := "OPEN_EXCEL"
+            return
+        }
         cfg := this.GetConfig()
         this.Mode := ExcelManager(cfg.ExcelFile, cfg.StatusCol, cfg.DataRange).AskMode()
         this.Logger.Info("Kiválasztott mód: " . this.Mode)
@@ -170,6 +184,10 @@ class BaseFSM {
         this.Logger.Step(7, "KÉSZ")
         this.Logger.Success("Sikeres: " . this.SuccessCount . " | Hibás: " . this.ErrorCount)
         this.Excel.Save()
+        if (this.Unattended) {
+            ; Kilépési kód: 0 = minden sor OK, 2 = kész sor-hibákkal.
+            ExitApp (this.ErrorCount > 0) ? 2 : 0
+        }
         MsgBox "Kész!`nOK: " . this.SuccessCount . "`nHiba: " . this.ErrorCount . "`nLog: " . this.Logger.GetLogFile()
         ExitApp
     }

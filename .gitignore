@@ -21,3 +21,16 @@ tools/ablak_struktura_compact.json.gz
 
 # Claude konfigurációs fájlok
 .claude/
+
+# Worker agent perzisztens GUID és környezet
+.worker_id
+agent/.env
+directus/.env
+__pycache__/
+*.pyc
+
+# Terraform / Packer állapot és titkok
+infra/terraform/.terraform/
+infra/terraform/*.tfstate*
+infra/**/*.auto.tfvars
+*.tfvars.local

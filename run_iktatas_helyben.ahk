@@ -8,12 +8,13 @@
 #Include lib\PoszeidonWindow.ahk
 #Include lib\ControlHelper.ahk
 #Include lib\BaseFSM.ahk
+#Include lib\Cli.ahk
 
 ; Workflow betöltése
 #Include workflows\IktatasHelyben.ahk
 
-; Indítás
-workflow := IktatasHelyben()
+; Indítás (parancssori kapcsolók alkalmazása: /unattended /mode=new|retry)
+workflow := Cli.Apply(IktatasHelyben())
 workflow.Start()
 
 Esc::ExitApp

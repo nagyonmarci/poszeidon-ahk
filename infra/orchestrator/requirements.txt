@@ -1,0 +1,6 @@
+azure-functions>=1.18
+requests>=2.31
+azure-identity>=1.15
+azure-keyvault-secrets>=4.7
+azure-mgmt-compute>=30.0
+azure-mgmt-network>=25.0

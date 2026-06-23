@@ -8,12 +8,13 @@
 #Include lib\PoszeidonWindow.ahk
 #Include lib\ControlHelper.ahk
 #Include lib\BaseFSM.ahk
+#Include lib\Cli.ahk
 
 ; Workflow betöltése
 #Include workflows\Erkeztetes.ahk
 
-; Indítás
-workflow := Erkeztetes()
+; Indítás (parancssori kapcsolók alkalmazása: /unattended /mode=new|retry)
+workflow := Cli.Apply(Erkeztetes())
 workflow.Start()
 
 Esc::ExitApp

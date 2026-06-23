@@ -1,0 +1,9 @@
+# Másold backend.hcl-be és töltsd ki. Egyszer hozd létre a storage accountot:
+#   az group create -n tfstate-rg -l westeurope
+#   az storage account create -n <egyeditfstate> -g tfstate-rg --sku Standard_LRS
+#   az storage container create -n tfstate --account-name <egyeditfstate>
+# Majd: terraform init -backend-config=backend.hcl
+resource_group_name  = "tfstate-rg"
+storage_account_name = "egyeditfstate"
+container_name       = "tfstate"
+key                  = "poszeidon-ahk.tfstate"

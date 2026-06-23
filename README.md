@@ -2,6 +2,12 @@
 
 Windows UI automatizálás a **Poszeidon** iratkezelő rendszerhez AutoHotkey v2.0-val. Excel fájlból olvassa az adatokat, soronként vezérli a Poszeidon ablakot, és visszaírja az eredményt (iktatószám, státusz).
 
+> **Elosztott üzemmód (Directus + Azure spot):** a feladatok egy Directus backendből
+> oszthatók ki Azure-ban felépített Windows spot VM-eknek, amelyeken egy Python agent
+> futtatja ezeket az AHK workflow-kat felügyelet nélküli módban. Lásd
+> [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), valamint a `directus/`, `agent/` és
+> `infra/` könyvtárakat. Az AHK önállóan, helyben továbbra is változatlanul használható.
+
 ## Előfeltételek
 
 - **AutoHotkey v2.0+** — [letöltés](https://www.autohotkey.com/)

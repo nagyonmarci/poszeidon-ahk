@@ -1,0 +1,5 @@
+requests>=2.31
+openpyxl>=3.1
+# Csak a 2. fázistól (Azure Key Vault / managed identity):
+azure-identity>=1.15
+azure-keyvault-secrets>=4.7
